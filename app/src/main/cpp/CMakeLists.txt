@@ -29,5 +29,6 @@ target_include_directories(app_glue PUBLIC ${GLUE})
 add_library(wgpuapp SHARED main.cpp)
 target_compile_features(wgpuapp PRIVATE cxx_std_17)
 target_link_libraries(wgpuapp PRIVATE app_glue wgpu_native android log)
-# 16KB page size friendly + force ANativeActivity_onCreate
-target_link_options(wgpuapp PRIVATE -u ANativeActivity_onCreate -Wl,-z,max-page-size=16384)
+# Force export of NativeActivity entry. Do NOT force 16KB page size –
+# Tecno Spark 20 Pro (and most Helio devices) use 4KB pages.
+target_link_options(wgpuapp PRIVATE -u ANativeActivity_onCreate)

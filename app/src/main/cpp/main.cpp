@@ -208,16 +208,19 @@ static void resetAll(App& a) {
 }
 
 static void waitAdapter(App& a) {
-    for (int i = 0; i < 8000 && !a.adapter; ++i) {
-        wgpuInstanceProcessEvents(a.inst);
-        for (volatile int k = 0; k < 300; ++k) {}
+    for (int i = 0; i < 20000 && !a.adapter; ++i) {
+        if (a.inst) wgpuInstanceProcessEvents(a.inst);
+        // ~0.05ms busy yield
+        for (volatile int k = 0; k < 800; ++k) {}
     }
+    LOGI("waitAdapter done, adapter=%p", (void*)a.adapter);
 }
 static void waitDevice(App& a) {
-    for (int i = 0; i < 8000 && !a.dev; ++i) {
-        wgpuInstanceProcessEvents(a.inst);
-        for (volatile int k = 0; k < 300; ++k) {}
+    for (int i = 0; i < 20000 && !a.dev; ++i) {
+        if (a.inst) wgpuInstanceProcessEvents(a.inst);
+        for (volatile int k = 0; k < 800; ++k) {}
     }
+    LOGI("waitDevice done, device=%p", (void*)a.dev);
 }
 
 static void initGfx(App& a, ANativeWindow* win) {
@@ -244,7 +247,7 @@ static void initGfx(App& a, ANativeWindow* win) {
     if (!a.adapter) {
         WGPURequestAdapterOptions ao{};
         ao.compatibleSurface = a.surf;
-        ao.powerPreference   = WGPUPowerPreference_HighPerformance;
+        ao.powerPreference   = WGPUPowerPreference_LowPower;  // MediaTek often prefers LowPower
         WGPURequestAdapterCallbackInfo ac{};
         ac.mode      = WGPUCallbackMode_AllowProcessEvents;
         ac.userdata1 = &a;
@@ -261,8 +264,8 @@ static void initGfx(App& a, ANativeWindow* win) {
         wgpuInstanceRequestAdapter(a.inst, &ao, ac);
         waitAdapter(a);
         if (!a.adapter) {
-            LOGE("HighPerformance failed, trying LowPower");
-            ao.powerPreference = WGPUPowerPreference_LowPower;
+            LOGE("LowPower failed, trying HighPerformance");
+            ao.powerPreference = WGPUPowerPreference_HighPerformance;
             wgpuInstanceRequestAdapter(a.inst, &ao, ac);
             waitAdapter(a);
         }
@@ -728,6 +731,7 @@ void android_main(android_app* app) {
     app->onAppCmd     = onCmd;
     app->onInputEvent = onInput;
 
+    LOGI("========== wgpuapp BUILD 2026-12-31-v3 ==========");
     LOGI("android_main start");
     while (true) {
         int ev = 0;
