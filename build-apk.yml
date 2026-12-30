@@ -1,0 +1,43 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Bundle libwgpu_native.so into jniLibs
+        run: |
+          mkdir -p /tmp/wgpu app/src/main/jniLibs/arm64-v8a
+          URL="https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-android-aarch64-release.zip"
+          curl -fsSL -o /tmp/wgpu.zip "$URL"
+          unzip -qo /tmp/wgpu.zip -d /tmp/wgpu
+          find /tmp/wgpu -name "libwgpu_native.so" -exec cp -f {} app/src/main/jniLibs/arm64-v8a/ \;
+          ls -lh app/src/main/jniLibs/arm64-v8a/
+
+      - name: Install NDK and CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - run: gradle :app:assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wgpuapp-arm64-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
