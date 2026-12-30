@@ -6,6 +6,7 @@
     <application
         android:label="wgpuapp"
         android:hasCode="false"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
         android:extractNativeLibs="true">
         <activity
             android:name="android.app.NativeActivity"

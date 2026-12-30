@@ -19,20 +19,13 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - name: Bundle libwgpu_native.so into jniLibs
-        run: |
-          mkdir -p /tmp/wgpu app/src/main/jniLibs/arm64-v8a
-          URL="https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-android-aarch64-release.zip"
-          curl -fsSL -o /tmp/wgpu.zip "$URL"
-          unzip -qo /tmp/wgpu.zip -d /tmp/wgpu
-          find /tmp/wgpu -name "libwgpu_native.so" -exec cp -f {} app/src/main/jniLibs/arm64-v8a/ \;
-          ls -lh app/src/main/jniLibs/arm64-v8a/
 
       - name: Install NDK, CMake, platform
         run: |
@@ -41,6 +34,12 @@ jobs:
 
       - name: Build debug APK
         run: gradle :app:assembleDebug --stacktrace --info
+
+      - name: Check native libraries inside APK
+        run: |
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | tee apk.txt
+          grep -q 'lib/arm64-v8a/libwgpuapp.so' apk.txt
+          grep -q 'lib/arm64-v8a/libwgpu_native.so' apk.txt
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
