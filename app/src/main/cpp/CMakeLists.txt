@@ -32,3 +32,9 @@ target_link_libraries(wgpuapp PRIVATE app_glue wgpu_native android log)
 # Force export of NativeActivity entry. Do NOT force 16KB page size –
 # Tecno Spark 20 Pro (and most Helio devices) use 4KB pages.
 target_link_options(wgpuapp PRIVATE -u ANativeActivity_onCreate)
+
+# libwgpu_native.so APK ichiga tushishi uchun chiqish papkasiga nusxalanadi
+add_custom_command(TARGET wgpuapp POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${WGPU_DIR}/lib/libwgpu_native.so
+        $<TARGET_FILE_DIR:wgpuapp>/libwgpu_native.so)
